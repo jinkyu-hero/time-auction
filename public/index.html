@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="남은 시간을 걸고 버튼을 누르고 버티는 실시간 멀티플레이 경매 게임">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시간 경매</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE 긴장감 있는 경매장, 짧고 단호한 말투
+   IDEA 경매 패들과 황동 종: 누르고 버티는 버튼이 곧 입찰
+   PICTURE 화면 중앙의 큰 원형 버튼과 시간이 줄어드는 링
+   COLOUR 버건디 바탕, 상아색 글자, 황동 강조
+   TYPE Black Han Sans 제목 + Noto Sans KR 본문 / LAYOUT 한 칸 세로, 폰 우선 */
+:root{color-scheme:light dark;--bg:light-dark(#f4ebdc,#1c0a10);--ink:light-dark(#2b0d15,#f4e7d4);--mute:light-dark(#7a5a5f,#b9a08f);--wine:light-dark(#7c1431,#c0365a);--brass:light-dark(#a8761f,#dcaa4a);--card:light-dark(#fffaf1,#2a121a);--line:light-dark(#e3d3bd,#47242e);--ok:light-dark(#1d7a5a,#4cc79a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:560px;margin:0 auto;padding:clamp(18px,4vw,40px) 16px 48px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--wine);color:#fff8ee;font-weight:800;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.field{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.field input,.field select{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:8px 12px;color:var(--ink)}
+.muted{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;gap:10px;margin-bottom:22px}
+.hero h1{font-size:clamp(40px,11vw,56px);color:var(--wine)}
+.hero p{margin:0;color:var(--mute)}
+.gavel{width:100%;height:120px;display:block}
+.home{display:grid;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>.field{flex:1 1 140px}
+details.rules{margin-top:18px}
+details.rules summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+details.rules li{margin:4px 0}
+</style>
+<main class="wrap">
+<section id="home">
+  <div class="hero">
+    <svg class="gavel" viewBox="0 0 520 120" aria-hidden="true">
+      <defs><linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1cf7e"/><stop offset="1" stop-color="#9b6a17"/></linearGradient>
+      <radialGradient id="pd" cx=".4" cy=".35"><stop offset="0" stop-color="#d0476a"/><stop offset="1" stop-color="#5e0c22"/></radialGradient></defs>
+      <ellipse cx="260" cy="108" rx="230" ry="7" fill="var(--line)"/>
+      <defs><g id="pdl"><rect x="-5" y="40" width="10" height="62" rx="4" fill="url(#br)"/><circle cx="0" cy="30" r="28" fill="url(#pd)"/><circle cx="0" cy="30" r="28" fill="none" stroke="#f1cf7e" stroke-width="2.5"/></g></defs>
+      <use href="#pdl" x="70" y="6"/><use href="#pdl" x="160" y="-2"/><use href="#pdl" x="360" y="4"/><use href="#pdl" x="450" y="10"/>
+      <circle cx="260" cy="58" r="40" fill="none" stroke="url(#br)" stroke-width="6"/>
+      <path d="M260 58V30M260 58l18 10" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="260" cy="58" r="5" fill="var(--wine)"/>
+    </svg>
+    <h1>시간 경매</h1>
+    <p>모두 같은 시간을 들고 시작합니다. 버튼을 누르고 버티세요. 마지막까지 손을 떼지 않은 사람이 승점을 가져갑니다. 단, 버틴 만큼 내 시간은 사라집니다.</p>
+  </div>
+  <div class="home">
+    <label class="field">내 이름<input id="myName" maxlength="10" placeholder="예: 민지" autocomplete="nickname"></label>
+    <div class="card" style="display:grid;gap:12px">
+      <h2 style="font-size:22px">방 만들기</h2>
+      <p class="muted" style="margin:0">방장이 인원·시간·라운드를 정하고 진행을 맡습니다. 혼자 연습하려면 방을 만든 뒤 바로 시작하세요(빈자리는 컴퓨터).</p>
+      <button class="btn" id="bCreate">방 만들기</button>
+      <button class="btn ghost" id="bResume" hidden></button>
+    </div>
+    <div class="card" style="display:grid;gap:12px">
+      <h2 style="font-size:22px">방 참가</h2>
+      <div class="row"><label class="field">방 코드<input id="joinCode" maxlength="4" placeholder="4자리" autocapitalize="off" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em"></label>
+      <button class="btn" id="bJoin">참가</button></div>
+      <p class="muted" id="netNote" style="margin:0">온라인 연결 확인 중…</p>
+    </div>
+  </div>
+  <details class="rules card">
+    <summary>규칙 보기</summary>
+    <ol>
+      <li>모든 플레이어는 같은 시간을 받습니다.</li>
+      <li>라운드가 시작되면 모두 버튼을 누릅니다. 전원이 누르면 준비 카운트다운이 돕니다. 이때 손을 떼면 이번 라운드는 <b>시간 소모 없이 불참</b>합니다.</li>
+      <li>카운트다운이 끝나면 경매가 시작되고 누르고 있는 동안 내 시간이 줄어듭니다.</li>
+      <li>손을 떼면 그때까지 쓴 시간은 돌려받지 못합니다.</li>
+      <li>가장 오래 버틴(가장 많은 시간을 쓴) 사람이 승점 1점. 0.1초 단위로 같으면 모두 1점입니다.</li>
+      <li>시간을 다 쓰면 자동으로 손이 떼어지고 이후 경매에 참여할 수 없습니다. 그래도 눈치채지 못하게 준비 단계에서는 버튼을 누르세요.</li>
+      <li>남은 시간과 누가 아직 버티는지는 서로 보이지 않습니다. 라운드 승자와 점수만 공개되고, 남은 시간은 게임이 끝나면 공개됩니다.</li>
+      <li>정한 라운드가 끝나거나 모두 시간을 다 쓰면 종료. 승점이 높은 순으로 순위를 매기고, 승점이 같으면 남은 시간이 많은 사람이 앞섭니다. 승점과 남은 시간이 모두 같으면 같은 순위(공동 우승)입니다.</li>
+    </ol>
+    <p class="muted">각 기기가 자기 시간을 재고 방장 기기가 판정합니다. 참가자의 입찰 기록은 방장 기기만 읽을 수 있고, 다른 참가자에게는 승자와 점수만 전달됩니다.</p>
+  </details>
+</section>
+
+<style>
+.code{font-family:"Black Han Sans",sans-serif;font-size:clamp(48px,16vw,72px);letter-spacing:.12em;color:var(--wine);line-height:1}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+</style>
+<section id="lobby" hidden>
+  <div class="card" style="display:grid;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap">
+      <div><div class="muted">방 코드</div><div class="code" id="lCode">----</div></div>
+      <p class="muted" id="lNet" style="margin:0;max-width:24ch"></p>
+    </div>
+    <div id="lSettings" class="grid2">
+      <label class="field">인원(컴퓨터 포함)<select id="sN"></select></label>
+      <label class="field">라운드 수<input id="sR" type="number" min="1" max="30" value="7" inputmode="numeric"></label>
+      <label class="field">시간(분)<input id="sMin" type="number" min="0" max="60" value="3" inputmode="numeric"></label>
+      <label class="field">시간(초)<input id="sSec" type="number" min="0" max="59" value="0" inputmode="numeric"></label>
+      <label class="field">준비 카운트다운(초)<input id="sReady" type="number" min="2" max="15" value="5" inputmode="numeric"></label>
+      <label class="field">컴퓨터 실력<select id="sLv"><option value="easy">쉬움</option><option value="normal" selected>보통</option><option value="hard">어려움</option></select></label>
+    </div>
+    <div id="lSummary" class="muted" hidden></div>
+    <div><div class="muted" style="margin-bottom:6px">참가자</div><ul class="plist" id="lPlayers"></ul></div>
+    <button class="btn" id="bStart">시작</button>
+    <p class="muted" id="lWait" style="margin:0" hidden>방장이 시작하기를 기다리는 중…</p>
+    <button class="btn ghost" id="bLeave">나가기</button>
+  </div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.top .disp{font-size:26px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600}
+.chip b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:18px;color:var(--wine)}
+.chip.me{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.chip .dot.on{background:var(--ok)}
+.stage{position:relative;display:grid;place-items:center;margin:8px auto 4px;width:min(84vw,330px);aspect-ratio:1}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hold{width:76%;aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(circle at 38% 32%,#d6486d,#7c1431 55%,#4a0819);color:#fff4e4;box-shadow:0 14px 0 #3a0614,0 22px 30px rgba(40,0,10,.35),inset 0 0 0 4px #e9c26a;transition:transform .12s,box-shadow .12s;display:grid;place-content:center;gap:4px;padding:16px}
+.hold.down{transform:translateY(10px);box-shadow:0 4px 0 #3a0614,0 8px 14px rgba(40,0,10,.35),inset 0 0 0 4px #ffe39a}
+.hold:disabled{filter:grayscale(.7) brightness(.8);cursor:default}
+.hold .big{font-family:"Black Han Sans",sans-serif;font-size:clamp(30px,10vw,44px);line-height:1}
+.hold .sm{font-size:14px;font-weight:600;opacity:.9}
+.status{text-align:center;min-height:3.2em;margin:10px 0 4px;font-weight:600}
+.status .disp{font-size:clamp(26px,7vw,34px);color:var(--wine);display:block;margin-bottom:4px}
+.mine{display:flex;justify-content:center;gap:10px;align-items:baseline;margin:6px 0 14px}
+.mine .disp{font-size:32px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist{display:flex;flex-wrap:wrap;gap:6px}
+.hist span{font-size:13px;padding:4px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.priv{font-size:12px;color:var(--mute)}
+</style>
+<section id="game" hidden>
+  <div class="top"><div class="disp" id="gRound">라운드 1 / 7</div><div class="muted" id="gCode"></div></div>
+  <div class="chips" id="gChips"></div>
+  <div class="stage">
+    <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="94" fill="none" stroke="var(--line)" stroke-width="7"/>
+      <circle id="ring" cx="100" cy="100" r="94" fill="none" stroke="var(--brass)" stroke-width="7" stroke-linecap="round" stroke-dasharray="590.6" stroke-dashoffset="0" transform="rotate(-90 100 100)"/></svg>
+    <button class="hold" id="hold" aria-label="입찰 버튼 (누르고 있기)"><span class="big" id="hBig">누르기</span><span class="sm" id="hSm"></span></button>
+  </div>
+  <div class="status" id="gStatus"></div>
+  <div class="mine"><span class="muted">내 남은 시간</span><span class="disp" id="gMine">0:00.0</span></div>
+  <p class="priv" style="text-align:center;margin:-10px 0 16px">이 숫자는 내 화면에만 보입니다 · 키보드는 스페이스바</p>
+  <div class="hist" id="gHist"></div>
+</section>
+
+<style>
+.rank{width:100%;border-collapse:collapse;margin:12px 0}
+.rank td,.rank th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}
+.rank td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crown{color:var(--brass)}
+</style>
+<section id="over" hidden>
+  <div class="card">
+    <h2 style="font-size:clamp(32px,9vw,44px);color:var(--wine)" id="oTitle">우승</h2>
+    <p class="muted" id="oReason" style="margin:6px 0 0"></p>
+    <table class="rank"><thead><tr><th>순위</th><th>이름</th><th class="n">승점</th><th class="n">남은 시간</th></tr></thead><tbody id="oBody"></tbody></table>
+    <div class="hist" id="oHist" style="margin-bottom:14px"></div>
+    <div style="display:grid;gap:10px"><button class="btn" id="bAgain">같은 방에서 다시 하기</button><p class="muted" id="oWait" hidden style="margin:0">방장이 다시 시작하면 자동으로 이어집니다.</p><button class="btn ghost" id="bHome">처음으로</button></div>
+  </div>
+</section>
+</main>
+
+<style>
+.veil{position:fixed;inset:0;background:rgba(20,4,9,.72);display:grid;place-items:center;padding:20px;z-index:9}
+.veil .card{max-width:360px;text-align:center}
+</style>
+<div class="veil" id="veil" hidden><div class="card"><h2 style="font-size:26px;margin-bottom:8px" id="vTitle">방장과 연결이 끊겼어요</h2><p class="muted" id="vMsg">다시 연결되기를 기다리는 중…</p><button class="btn ghost" id="vHome">처음으로</button></div></div>
+
+<script src="js/engine.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "time-auction",
+  "private": true,
+  "description": "남은 시간을 걸고 버티는 실시간 멀티플레이 경매 게임",
+  "scripts": {
+    "test": "node test.js",
+    "start": "npx --yes serve public",
+    "deploy:rules": "npx --yes firebase-tools deploy --only database"
+  }
+}

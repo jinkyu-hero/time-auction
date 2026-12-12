@@ -1,0 +1,39 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".validate": "$code.matches(/^[a-z0-9]{4}$/)",
+        ".write": "auth != null && data.child('host/uid').val() === auth.uid",
+        "host": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+          ".validate": "newData.child('uid').val() === auth.uid",
+          "uid": { ".validate": "newData.isString()" },
+          "online": { ".validate": "newData.isBoolean()" },
+          "at": { ".validate": "newData.isNumber()" },
+          "gj": { ".validate": "newData.isString() && newData.val().length < 8000" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          ".read": "auth != null && root.child('rooms').child($code).child('host/uid').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['name', 'hold']) && root.child('rooms').child($code).child('host/uid').exists()",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "hold": { ".validate": "newData.isBoolean()" },
+            "rep": {
+              "g": { ".validate": "newData.isString() && newData.val().length <= 20" },
+              "r": { ".validate": "newData.isNumber()" },
+              "v": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
